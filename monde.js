@@ -6,6 +6,18 @@ if(root&&canvas&&!media.matches&&!navigator.connection?.saveData) {
   function load() { if (media.matches || navigator.connection?.saveData) return; try { start(); } catch { film(); } }
   if ('requestIdleCallback' in window) requestIdleCallback(load,{timeout:1000}); else setTimeout(load,160);
 }
+function stageProgress(){
+ const rect=root.getBoundingClientRect();
+ const stage=root.querySelector('.stage').clientHeight;
+ const anchors=[0,.53,.836,1];
+ const page=Math.min(3,Math.max(0,(-rect.top/Math.max(1,rect.height-stage))*3));
+ const i=Math.min(2,Math.floor(page)), f=page-i, eased=f*f*(3-2*f);
+ root.toggleAttribute('data-chapters-visible',page>=.66&&rect.bottom>=stage*.47);
+ const active=Math.round(page);
+ root.querySelectorAll('.chapter-index a').forEach((a,i)=>i===active?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current'));
+ return anchors[i]+(anchors[i+1]-anchors[i])*eased;
+}
+if(root){root.addEventListener('toggle',e=>{if(e.target instanceof HTMLDetailsElement&&e.target.open)root.querySelectorAll('details[open]').forEach(x=>{if(x!==e.target)x.open=false;});},true);}
 function film() {
  if (media.matches || navigator.connection?.saveData || root.querySelector('video')) return;
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
@@ -22,8 +34,7 @@ function film() {
  function seek(){
   outstanding=false;
   if(media.matches||!Number.isFinite(v.duration))return;
-  const rect=root.getBoundingClientRect();
-  const amount=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-v.clientHeight)));
+  const amount=stageProgress();
   last=Math.max(0,v.duration-1/12)*amount;
   if(!v.seeking&&Math.abs(v.currentTime-last)>.045)v.currentTime=last;
  }
@@ -32,7 +43,7 @@ function film() {
  v.addEventListener('error',()=>root.removeAttribute('data-film-ready'));
  v.addEventListener('seeked',queue);
  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});
- media.addEventListener('change',()=>{if(media.matches)root.removeAttribute('data-film-ready');else if(v.readyState>=2){root.dataset.filmReady='';queue();}});
+ media.addEventListener('change',()=>{if(media.matches){root.removeAttribute('data-film-ready');root.removeAttribute('data-chapters-visible');}else if(v.readyState>=2){root.dataset.filmReady='';queue();}});
  changeSource();
 }
 function batchStatic(scene){
@@ -211,12 +222,11 @@ function start() {
  let WW=0,HH=0,q=false;
  function draw() {
   q=false;
-  if(media.matches){root.removeAttribute('data-world-ready');return;}
+  if(media.matches){root.removeAttribute('data-world-ready');root.removeAttribute('data-chapters-visible');return;}
   if(root.hasAttribute('data-film-ready'))return;
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
   if(w!==WW||h!==HH){WW=w;HH=h;cam.aspect=w/h;cam.fov=w<h?64:53;cam.updateProjectionMatrix();renderer.setSize(w,h,false);}
-  const rect=root.getBoundingClientRect();
-  const fraction=Math.min(1,Math.max(0,-rect.top/Math.max(1,rect.height-h)));
+  const fraction=stageProgress();
   let i=0;while(i<points.length-2&&points[i+1][0]<fraction)i++;
   const u=(i+(fraction-points[i][0])/(points[i+1][0]-points[i][0]))/(points.length-1);
   path.getPoint(u,cam.position);gaze.getPoint(u,aim);cam.lookAt(aim);
