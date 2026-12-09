@@ -1,9 +1,12 @@
-# Photographic homepage (Informatique44)
+# Informatique44 – photographic architecture redesign
 
-The homepage now uses the approved photographic interior, not the former Three.js scene. The HTML, responsive layout, room navigation and service-card controls are independent of the photograph. The image is the middle photographic area cropped from the user's approved mockup; header, title and cards are recreated in HTML.
+Rebuilt HTML, CSS and JavaScript. Real commercial-use stock photo references from Pexels; no generated or procedural imagery is loaded by the homepage. Scroll-linked camera-like pan/zoom and short dissolves progress from exterior to entrance and service zones. Phone and desktop share markup, navigation and visual system. Current photos show separate real locations; this is a photographic montage, not a geometrically continuous scan of one house. A true seamless walk through one residence would require a coordinated photo or 360° capture. The Pexels images are illustrative, not pictures of client properties. CDN assets are used directly; no missing local asset or cartoon fallback. The license is https://www.pexels.com/license/. Existing business information retained. Browser/device QA and deployment verification are separate from JS syntax validation.
 
-## Required asset
-
-Upload the supplied 1536 × 554 WebP to `assets/maison-services.webp`. The current GitHub connector cannot directly access the chat attachment's binary. Until the file is uploaded, the homepage displays the existing `assets/maison-1.webp` fallback without room hotspots. No external image CDN or dependencies.
-
-The interactive photo pan/zoom uses a single photograph. It is not the final nested 33-image AERIS compositor. The original source includes the room labels. The actual photo, responsive rendering and cross-browser interactions must be verified after uploading the asset. Existing practical information, contact and booking links remain unchanged.
+- Bienvenue chez vous — Max Vakhtbovych — https://www.pexels.com/photo/exterior-of-modern-house-with-glass-doors-and-panoramic-windows-7031607/
+- L’entrée — Max Vakhtbovych — https://www.pexels.com/photo/modern-interior-of-a-hallway-6580384/
+- Le salon — Curtis Adams — https://www.pexels.com/photo/view-of-a-living-room-interior-6035357/
+- Internet et réseau — Pascal — https://www.pexels.com/photo/modern-wifi-6-router-on-wooden-desk-32698507/
+- Le bureau — Alpha En — https://www.pexels.com/photo/modern-sunlit-home-office-desk-setup-31726552/
+- L’espace mobile — Rickie-Tom Schünemann — https://www.pexels.com/photo/smartphone-on-desk-16564512/
+- L’atelier — Andrey Matveev — https://www.pexels.com/photo/close-up-of-computer-repair-tools-and-ram-module-35301163/
+- La sauvegarde — Avinash Kumar — https://www.pexels.com/photo/close-up-of-electronics-accessories-13595068/
