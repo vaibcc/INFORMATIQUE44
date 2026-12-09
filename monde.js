@@ -1,32 +1,17 @@
 import * as T from './vendor/three.module.min.js';
-const root=document.querySelector('[data-journey]');
-const canvas=document.querySelector('[data-world]');
-const media=matchMedia('(prefers-reduced-motion: reduce)');
-if(root&&canvas&&!media.matches&&!navigator.connection?.saveData) {
-  function load() { if (media.matches || navigator.connection?.saveData) return; try { start(); } catch { film(); } }
-  if ('requestIdleCallback' in window) requestIdleCallback(load,{timeout:1000}); else setTimeout(load,160);
-}
-function film() {
- if (media.matches || navigator.connection?.saveData || root.querySelector('video')) return;
- const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
- v.src='./assets/traversee.mp4';
- root.querySelector('.stage').append(v);
- let outstanding=false,last=0;
- function seek(){
-  outstanding=false;
-  if(media.matches||!Number.isFinite(v.duration))return;
-  const rect=root.getBoundingClientRect();
-  const amount=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-v.clientHeight)));
-  last=Math.max(0,v.duration-1/12)*amount;
-  if(!v.seeking&&Math.abs(v.currentTime-last)>.045)v.currentTime=last;
- }
- function queue(){if(!outstanding){outstanding=true;requestAnimationFrame(seek);}}
- v.addEventListener('loadeddata',()=>{root.dataset.filmReady='';queue();},{once:true});
- v.addEventListener('error',()=>root.removeAttribute('data-film-ready'),{once:true});
- v.addEventListener('seeked',queue);
- addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});
- media.addEventListener('change',()=>{if(media.matches)root.removeAttribute('data-film-ready');else if(v.readyState>=2){root.dataset.filmReady='';queue();}});
-}
+const root=document.querySelector('[data-journey]'), canvas=document.querySelector('[data-world]');
+const media=matchMedia('(prefers-reduced-motion: reduce)'), S=[["Assistance à domicile","Entrez dans","vos services.","Une aide informatique chez vous.","Installation, configuration et accompagnement."],["Internet et Wi-Fi","Reconnectez","votre maison.","Box, réseau et couverture Wi-Fi.","Diagnostic de connexion et configuration de votre réseau."],["Dépannage PC et Mac","Retrouvez","votre ordinateur.","Diagnostic et optimisation.","Aide au diagnostic, logiciels, imprimantes et entretien."],["Smartphones et tablettes","Gardez le lien.","Sans complication.","Configuration et prise en main.","Configuration, transfert et sauvegarde des données."],["Matériel informatique","Un ordinateur","à votre mesure.","Conseil et configuration.","Diagnostic matériel et conseil sur les composants."],["Sécurité et sauvegarde","Protégez","ce qui compte.","Vos données, mieux protégées.","Conseils de sécurité, mises à jour et sauvegardes."]];
+const mod=(n,m)=>((n%m)+m)%m, $=s=>root.querySelector(s), reduced=()=>media.matches||navigator.connection?.saveData;
+let active=0,shown=0,timer=0,paused=!!reduced(),motion=null;
+function chapter(id,immediate=false){if(id===active&&!immediate)return;active=id;const n=mod(id+1,S.length),c=S[id];$('[data-next-title]').textContent=S[n][0];$('[data-next-desc]').textContent=S[n][3];$('[data-icon]').textContent=String(n+1).padStart(2,'0');root.querySelectorAll('[data-chapter]').forEach((el,i)=>i===id?el.setAttribute('aria-current','true'):el.removeAttribute('aria-current'));clearTimeout(timer);const copy=$('.tour-copy');const swap=()=>{shown=id;$('[data-label]').textContent=String(id+1).padStart(2,'0')+' · '+c[0];$('[data-heading]').replaceChildren(...c.slice(1,3).map(line=>{const el=document.createElement('span');el.textContent=line;return el;}));$('[data-desc]').textContent=c[3]+' Guérande et alentours.';copy.classList.remove('is-changing');};if(immediate||reduced()){swap();return;}if(shown===id){copy.classList.remove('is-changing');return;}copy.classList.add('is-changing');timer=setTimeout(swap,200);}
+function pause(v){paused=v;const b=$('[data-pause]');b.textContent=v?'▶':'Ⅱ';b.setAttribute('aria-label',v?'Reprendre l’animation':'Mettre l’animation en pause');}
+function hideHint(){$('.tour-hint').classList.add('is-hidden');}
+function select(id){hideHint();if(motion)motion.go(id);else chapter(id,true);}
+$('[data-next]').addEventListener('click',()=>select(mod(active+1,S.length)));root.querySelectorAll('[data-chapter]').forEach(el=>el.addEventListener('click',()=>select(Number(el.dataset.chapter))));
+$('[data-pause]').addEventListener('click',()=>{pause(!paused);motion?.stop();hideHint();});media.addEventListener('change',()=>{pause(!!reduced());motion?.stop();});
+pause(paused);chapter(0,true);
+function init(){if(navigator.connection?.saveData){pause(true);return;}try{start();}catch(e){console.warn('Visite 3D indisponible',e);root.removeAttribute('data-world-ready');pause(true);}}
+if('requestIdleCallback' in window)requestIdleCallback(init,{timeout:850});else setTimeout(init,100);
 function batchStatic(scene){
  scene.updateMatrixWorld(true);
  const bundles=new Map();
@@ -55,7 +40,7 @@ function start() {
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'default',preserveDrawingBuffer:false});
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));
  renderer.outputColorSpace=T.SRGBColorSpace;
- renderer.toneMapping=T.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
+ renderer.toneMapping=T.ACESFilmicToneMapping; renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  const s=new T.Scene();s.background=new T.Color('#c7dce5');s.fog=new T.FogExp2('#c7dce5',.014);
  const cam=new T.PerspectiveCamera(54,1,.04,110);
@@ -78,8 +63,8 @@ function start() {
  const cyl=(a,b,h,x,y,z,m,p=s,n=16)=>M(new T.CylinderGeometry(a,b,h,n),m,x,y,z,p);
  const sphere=(a,b,c,x,y,z,m,p=s)=>{const o=M(new T.SphereGeometry(1,15,9),m,x,y,z,p);o.scale.set(a,b,c);return o;};
  const group=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);s.add(g);return g;};
- s.add(new T.HemisphereLight('#e4efff','#cab092',2.05));
- const sun=new T.DirectionalLight('#fff0d6',3.65);
+ s.add(new T.HemisphereLight('#e8e1d3','#bc9571',1.85));
+ const sun=new T.DirectionalLight('#ffe3b5',3.45);
  sun.position.set(-11,14,9);sun.target.position.set(0,.5,2);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-14,right:14,top:15,bottom:-13,near:.5,far:48});sun.shadow.bias=-.0002;sun.shadow.normalBias=.023;sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;s.add(sun,sun.target);
  const roomLight=new T.PointLight('#fff1d2',21,9,2);roomLight.position.set(1.7,2.55,-1.7);s.add(roomLight);
  const frontLight=new T.PointLight('#fff5db',11,9,2);frontLight.position.set(-2.2,2.5,2.5);s.add(frontLight);
@@ -180,43 +165,48 @@ function start() {
  B(1.75,.38,3.7,0,.28,0,grey,car);sphere(.9,.38,1.93,0,.31,0,grey,car);sphere(.72,.49,1.17,0,.66,-.16,black,car);sphere(.675,.20,.89,0,.96,-.20,grey,car);
  for(const a of [-1,1])for(const k of [-1,1]){const wheel=cyl(.34,.34,.19,a*.844,.04,k*1.14,black,car,20);wheel.rotation.z=Math.PI/2;const hub=cyl(.20,.20,.204,a*.854,.04,k*1.14,grey,car,12);hub.rotation.z=Math.PI/2;}
  for(const a of [-1,1]){B(.29,.089,.04,a*.59,.37,1.78,white,car);B(.29,.089,.04,a*.59,.37,-1.78,mat('#91282d'),car);}
- // Ordered spatial waypoints for camera and gaze. One interpolated pose per scroll position.
+
+ // Distinct service objects: desktop workstation and backup station.
+ const caseMat=mat('#202326',null,.42,.3), metal=mat('#505557',null,.4,.6);
+ const led=new T.MeshStandardMaterial({color:'#e4af71',emissive:'#db8c43',emissiveIntensity:1.4});
+ const pc=group(3.32,1.11,-4.10);B(.34,.44,.44,0,0,0,caseMat,pc);B(.32,.43,.018,0,0,.225,metal,pc);
+ for(let i=0;i<2;i++){cyl(.075,.075,.026,0,-.08+i*.18,.243,caseMat,pc).rotation.x=Math.PI/2;M(new T.TorusGeometry(.074,.006,8,32),led,0,-.08+i*.18,.259,pc);for(let j=0;j<5;j++){const blade=B(.016,.052,.007,0,-.08+i*.18,.266,metal,pc);blade.rotation.z=j*Math.PI*2/5;}}
+ for(let i=0;i<3;i++)B(.035,.015,.008,-.095+i*.06,.186,.244,led,pc);
+ table(2.25,-1.55,.98,.46,.85,darkOak);const nas=group(2.25,1.025,-1.55);B(.34,.28,.35,0,0,0,caseMat,nas);
+ for(let i=0;i<4;i++){B(.068,.237,.013,-.118+i*.078,0,.181,metal,nas);B(.04,.009,.006,-.118+i*.078,.10,.191,green,nas);B(.046,.025,.006,-.118+i*.078,-.084,.191,caseMat,nas);}
+ B(.15,.021,.12,2.61,.91,-1.54,black);
+ const tablet=group(4.54,.95,-1.52);tablet.rotation.x=-.25;B(.28,.016,.18,0,0,0,grey,tablet);B(.26,.003,.16,0,.011,0,screenMat,tablet);
+ // Closed continuous camera route, one retained scene.
  const points=[
-  [0, [0,1.71,20.70],[.26,2.50,5.2]],
-  [.14,[0,1.62,13.18],[0,2.05,4.7]],
-  [.26,[0,1.59,8.35],[0,1.68,4.37]],
-  [.36,[-.10,1.58,5.13],[-.17,1.27,2.58]],
-  [.43,[-.69,1.55,3.12],[-2.23,1.05,3.55]],
-  [.53,[-1.42,1.46,2.91],[-2.99,.94,3.58]],
-  [.60,[-.91,1.56,1.55],[-.57,1.38,.22]],
-  [.66,[-.34,1.57,.37],[.02,1.38,-1.70]],
-  [.71,[.09,1.54,-1.20],[1.73,1.05,-3.02]],
-  [.80,[1.55,1.43,-2.64],[2.42,1.07,-4.11]],
-  [.86,[2.24,1.35,-2.89],[2.43,1.07,-4.10]],
-  [.93,[3.36,1.44,-2.80],[4.30,1.0,-1.67]],
-  [1,[3.99,1.26,-1.91],[4.48,.93,-1.30]],
+ [[0,1.71,20.70],[.26,2.50,5.2],0],[[0,1.62,13.18],[0,2.05,4.7],0],[[0,1.59,8.35],[0,1.68,4.37],0],[[-.10,1.58,5.13],[-.17,1.27,2.58],0],
+ [[-.69,1.55,3.12],[-2.23,1.05,3.55],1],[[-1.42,1.46,2.91],[-2.99,.94,3.58],1],[[-.91,1.56,1.55],[-.57,1.38,.22],1],
+ [[-.34,1.57,.37],[.02,1.38,-1.70],2],[[.09,1.54,-1.20],[1.73,1.05,-3.02],2],[[1.55,1.43,-2.64],[2.42,1.07,-4.11],2],[[2.24,1.35,-2.89],[2.43,1.07,-4.10],2],
+ [[3.36,1.44,-2.80],[4.30,1.0,-1.67],3],[[3.99,1.26,-1.91],[4.48,.93,-1.30],3],
+ [[3.60,1.45,-2.65],[3.32,1.1,-4.10],4],[[2.89,1.40,-3.06],[3.32,1.13,-4.10],4],
+ [[2.66,1.48,-2.22],[2.25,1.02,-1.55],5],[[1.35,1.52,-2.05],[2.25,1.02,-1.55],5],[[-.34,1.56,-.53],[-.34,1.45,1.55],5],
+ [[-.34,1.56,.7],[0,1.50,4.4],0],[[0,1.57,3.6],[0,1.6,6.3],0],[[0,1.60,6.6],[0,1.8,13.1],0],[[0,1.64,13.2],[0,1.8,19.1],0],[[.8,1.7,18.3],[1.0,1.8,20.1],0],[[1.2,1.7,21.5],[0,2.1,8.0],0]
  ];
- const vectors=key=>points.map(p=>new T.Vector3(...p[key]));
- const path=new T.CatmullRomCurve3(vectors(1),false,'centripetal'), gaze=new T.CatmullRomCurve3(vectors(2),false,'centripetal');
- batchStatic(s);
- const aim=new T.Vector3();
- let WW=0,HH=0,q=false;
- function draw() {
-  q=false;
-  if(media.matches){root.removeAttribute('data-world-ready');return;}
-  if(root.hasAttribute('data-film-ready'))return;
-  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-  if(w!==WW||h!==HH){WW=w;HH=h;cam.aspect=w/h;cam.fov=w<h?64:53;cam.updateProjectionMatrix();renderer.setSize(w,h,false);}
-  const rect=root.getBoundingClientRect();
-  const fraction=Math.min(1,Math.max(0,-rect.top/Math.max(1,rect.height-h)));
-  let i=0;while(i<points.length-2&&points[i+1][0]<fraction)i++;
-  const u=(i+(fraction-points[i][0])/(points[i+1][0]-points[i][0]))/(points.length-1);
-  path.getPoint(u,cam.position);gaze.getPoint(u,aim);cam.lookAt(aim);
-  renderer.render(s,cam);
-  root.dataset.pose=String(i);
+ const starts=[0,5,10,12,14,16],N=points.length;
+ const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p[0])),true,'centripetal'),gaze=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p[1])),true,'centripetal');batchStatic(s);
+ const aim=new T.Vector3();let viewW=0,viewH=0,visible=true,last=0,position=0,speed=0,dir=1,target=null,frame=0,lost=false,drag=null,dirty=true;
+ function draw(now){frame=0;if(!visible||lost)return;const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;
+  const prev=position;
+  if(target!==null){const delta=target-position;position+=delta*(1-Math.exp(-4.3*dt));if(Math.abs(delta)<.012){position=target;target=null;speed=0;}}
+  else {const desired=paused||reduced()?0:dir*.085;const rate=Math.abs(speed)>Math.abs(desired)?1.6:.8;speed=desired+(speed-desired)*Math.exp(-rate*dt);if(Math.abs(speed)<.00001)speed=0;position+=speed*dt;}
+  if(Math.abs(position)>N*10000){const offset=Math.trunc(position/N)*N;position-=offset;if(target!==null)target-=offset;}
+  const p=mod(position,N),u=p/N,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h){frame=requestAnimationFrame(draw);return;}
+  if(w!==viewW||h!==viewH){viewW=w;viewH=h;let dpr=Math.min(devicePixelRatio||1,2);while(w*h*dpr*dpr>9500000&&dpr>.5)dpr-=.25;renderer.setPixelRatio(dpr);cam.aspect=w/h;cam.fov=w<h?64:53;cam.updateProjectionMatrix();renderer.setSize(w,h,false);dirty=true;}
+  if(dirty||prev!==position){dirty=false;path.getPoint(u,cam.position);gaze.getPoint(u,aim);if(aim.distanceToSquared(cam.position)<.01)aim.z-=1;cam.lookAt(aim);renderer.render(s,cam);root.setAttribute('data-world-ready','');chapter(points[Math.floor(p)][2]);}frame=requestAnimationFrame(draw);
  }
- function queue(){if(!q){q=true;requestAnimationFrame(draw);}}
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();root.removeAttribute('data-world-ready');film();},{passive:false});
- draw();root.setAttribute('data-world-ready','');draw();
- addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});media.addEventListener('change',()=>{if(!media.matches)root.setAttribute('data-world-ready','');queue();});
+ function push(amount){target=null;dir=Math.sign(amount)||dir;speed=Math.max(-3.2,Math.min(3.2,speed+amount));hideHint();}
+ function go(id){hideHint();const p=mod(position,N),delta=mod(starts[id]-p,N);target=position+(delta>N/2?delta-N:delta);speed=0;if(reduced()){position=target;target=null;dirty=true;chapter(id,true);}}
+ motion={go,stop(){target=null;speed=0;}};const interactive=e=>e.target.closest('a,button,input,textarea,select');
+ root.addEventListener('wheel',e=>{if(e.ctrlKey||interactive(e))return;e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?root.clientHeight:1);push(Math.max(-240,Math.min(240,dy))*.0022);},{passive:false});
+ root.addEventListener('pointerdown',e=>{if(interactive(e)||e.button!==0)return;drag={id:e.pointerId,y:e.clientY};root.setPointerCapture(e.pointerId);root.setAttribute('data-dragging','');});
+ root.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const d=drag.y-e.clientY;drag.y=e.clientY;if(d)push(d*.008);});
+ const end=e=>{if(drag?.id===e.pointerId){drag=null;root.removeAttribute('data-dragging');}};for(const event of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(event,end);
+ root.addEventListener('keydown',e=>{if(interactive(e)||e.ctrlKey||e.altKey||e.metaKey)return;let amount=0;if(['ArrowDown','PageDown','ArrowRight'].includes(e.key))amount=.9;if(['ArrowUp','PageUp','ArrowLeft'].includes(e.key))amount=-.9;if(amount){e.preventDefault();push(amount);}else if(e.code==='Space'){e.preventDefault();pause(!paused);motion.stop();hideHint();}else if(e.key==='Escape'){pause(true);motion.stop();document.querySelector('#intervention').scrollIntoView();}});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;motion=null;cancelAnimationFrame(frame);frame=0;root.removeAttribute('data-world-ready');pause(true);});
+ if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible&&!lost&&!frame){last=0;frame=requestAnimationFrame(draw);}else if(!visible){cancelAnimationFrame(frame);frame=0;last=0;}},{threshold:0}).observe(root);
+ frame=requestAnimationFrame(draw);
 }
