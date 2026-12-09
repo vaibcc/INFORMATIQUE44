@@ -1,5 +1,9 @@
-# Maison des services — prototype immersif
+# Photographic homepage (Informatique44)
 
-Branche de prévisualisation : scène Three.js existante adaptée avec parcours fermé, six services, interface responsive, contrôle de mouvement et accès direct au tarif et au rendez-vous. Aucun outil de build requis ; servir le dépôt via HTTP.
+The homepage now uses the approved photographic interior, not the former Three.js scene. The HTML, responsive layout, room navigation and service-card controls are independent of the photograph. The image is the middle photographic area cropped from the user's approved mockup; header, title and cards are recreated in HTML.
 
-Limites : ce prototype utilise la maison 3D procédurale existante, pas les photographies imbriquées du concept AERIS. Les masters appariés restent à produire. Le mockup généré n'est pas intégré comme une image de fond, ni un jeu de textures. Le rendu réel, les collisions de caméra et les FPS doivent être testés sur appareils. Valider le périmètre des services avant publication. Tarif, zone, téléphone et lien de réservation conservés.
+## Required asset
+
+Upload the supplied 1536 × 554 WebP to `assets/maison-services.webp`. The current GitHub connector cannot directly access the chat attachment's binary. Until the file is uploaded, the homepage displays the existing `assets/maison-1.webp` fallback without room hotspots. No external image CDN or dependencies.
+
+The interactive photo pan/zoom uses a single photograph. It is not the final nested 33-image AERIS compositor. The original source includes the room labels. The actual photo, responsive rendering and cross-browser interactions must be verified after uploading the asset. Existing practical information, contact and booking links remain unchanged.
