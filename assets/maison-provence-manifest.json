@@ -1,0 +1,67 @@
+{
+  "title": "Maison Provence",
+  "creator": "splatmotion3dgs",
+  "creatorProfile": "https://superspl.at/user/splatmotion3dgs",
+  "sourceScene": "https://superspl.at/scene/fd9c8c0c",
+  "sourceViewer": "https://superspl.at/s?id=fd9c8c0c",
+  "license": "CC BY-ND 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-nd/4.0/",
+  "downloadDate": "2026-09-07",
+  "representation": "Unbundled SOG v2; meta.json and five referenced WebP textures",
+  "visualAssetModified": false,
+  "totalBytes": 142758339,
+  "gaussianCount": 13297740,
+  "maxFileBytes": 39654414,
+  "cors": {
+    "testedOrigin": "https://wilsonwu-ai.github.io",
+    "allowOrigin": "*",
+    "allowMethods": [
+      "GET",
+      "HEAD"
+    ],
+    "checkedFiles": "all six source files via HEAD requests"
+  },
+  "authoredSettings": "provence-bootstrap.json",
+  "collision": "No collisionUrl provided by the published viewer bootstrap",
+  "animation": "No authored animation tracks",
+  "locationClaim": "Provence, France; creator describes two levels and 380 square metres. Not independently measured. No street address collected.",
+  "attribution": "Maison Provence \u2014 splatmotion3dgs. Source: https://superspl.at/scene/fd9c8c0c . Licensed CC BY-ND 4.0: https://creativecommons.org/licenses/by-nd/4.0/ . Original visual capture redistributed unchanged; interface and navigation are separate.",
+  "files": [
+    {
+      "path": "means_l.webp",
+      "bytes": 29141432,
+      "sha256": "08fa3e84fc247b54f1fac1e7415a68f30d71f942d0b1ff36f75b793b8ba31dd8",
+      "source": "https://d28zzqy0iyovbz.cloudfront.net/fd9c8c0c/v1/means_l.webp"
+    },
+    {
+      "path": "means_u.webp",
+      "bytes": 2122208,
+      "sha256": "cb8a44a30c1df8a23b23231bec6af78d7c7e3ce5fe26d48143be33736087a51d",
+      "source": "https://d28zzqy0iyovbz.cloudfront.net/fd9c8c0c/v1/means_u.webp"
+    },
+    {
+      "path": "meta.json",
+      "bytes": 10179,
+      "sha256": "4ca39643324122f1078fb05c769ec5ef34e265b75c7c8462fc25976e9799ef5f",
+      "source": "https://d28zzqy0iyovbz.cloudfront.net/fd9c8c0c/v1/meta.json"
+    },
+    {
+      "path": "quats.webp",
+      "bytes": 36457858,
+      "sha256": "182eb65f5ad7337a7c112342f625c39de4b0d397e3abd81eff212a5f5383385f",
+      "source": "https://d28zzqy0iyovbz.cloudfront.net/fd9c8c0c/v1/quats.webp"
+    },
+    {
+      "path": "scales.webp",
+      "bytes": 35372248,
+      "sha256": "6659bb5038bd8597167b688873dd689bc0ba0f61682462184818f94765ef4492",
+      "source": "https://d28zzqy0iyovbz.cloudfront.net/fd9c8c0c/v1/scales.webp"
+    },
+    {
+      "path": "sh0.webp",
+      "bytes": 39654414,
+      "sha256": "fd70bbade263eb96f07201ee481ed08778775a66ce3f68d8afc3161532972980",
+      "source": "https://d28zzqy0iyovbz.cloudfront.net/fd9c8c0c/v1/sh0.webp"
+    }
+  ]
+}
