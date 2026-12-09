@@ -7,8 +7,8 @@ const angle=Math.PI/12,C=Math.cos(angle),S=Math.sin(angle),ground=2.49;
 const world=(u,v,y=ground)=>new T.Vector3(C*u+S*v,y,-S*u+C*v);
 const p=(u,v,lu,lv,chapter,y=ground,ly=y)=>({p:world(u,v,y),target:world(lu,lv,ly),chapter});
 const route=[
-p(-2.15,10.6,-2.15,7,0),p(-2.15,9.0,-2.15,6.8,0),p(-2.15,8.0,-2.15,6.6,1),p(-2.15,6.7,-.65,6.6,1),
-p(-.65,6.7,-.65,3,2),p(-.65,4.3,-.65,1.8,2),p(-.65,2.3,-.65,-1.7,2),p(-.65,1.0,-2.4,-1.5,3),
+{p:new T.Vector3(-2.6349136829,2.0808973312,-1.5312048197),target:new T.Vector3(-1.4458299683,2.0446564022,.0765160944),chapter:0},p(-2.15,-1.1,-.65,1,0),p(-2.15,.7,-.65,2.5,1),p(-.65,1.3,-.65,3,1),
+p(-.65,2.3,-.65,3.8,2),p(-.65,4.3,-.65,1.8,2),p(-.65,2.3,-.65,-1.7,2),p(-.65,1.0,-2.4,-1.5,3),
 p(-.65,-.65,-2.7,-1.6,3),p(-.65,.5,-.65,3,3),p(-.65,2.3,-.65,5,4),p(-.65,4.3,1.4,6.8,4),
 p(-.65,6.7,2.55,6.6,4),p(1.0,6.7,2.55,6.5,4),p(2.55,6.7,2.55,5.1,5)
 ];
@@ -19,24 +19,24 @@ const total=lengths.at(-1),first=chapters.map((_,c)=>lengths[route.findIndex(r=>
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function start(root){
 const $=s=>root.querySelector(s),stage=$("[data-stage]"),canvas=$("[data-world]"),status=$("[data-status]"),load=$("[data-load]"),next=$("[data-next]"),prev=$("[data-prev]"),dots=$("[data-dots]"),media=matchMedia("(prefers-reduced-motion: reduce)");
-if(!canvas.getContext("webgl2"))throw new Error("WebGL2 required");
+
 const mobile=matchMedia("(pointer:coarse)").matches||innerWidth<760,renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:mobile?"default":"high-performance"});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.15:1.6));renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(0x171b18);
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.04,500),spark=new SparkRenderer({renderer});spark.lodSplatCount=mobile?400000:1100000;scene.add(spark);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.04,500),spark=new SparkRenderer({renderer,lodSplatCount:mobile?400000:1100000});scene.add(spark);
 const splat=new SplatMesh({url:originalCapture,fileType:SplatFileType.PCSOGS,lod:true,nonLod:false,raycastable:false,onProgress:event=>{if(event.lengthComputable){const v=Math.round(event.loaded/event.total*100);status.textContent="Chargement de la capture : "+v+" %";$("[data-progress]").style.width=v+"%";}}});
-scene.add(splat);status.textContent="Préparation de la capture photographique 3D…";
+scene.add(splat);status.textContent="Préparation de l’environnement…";
 let stopped=false,frame=0,active=-1,current=0,last=0,visible=true;
 const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.fov=w<h?68:55;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
-function stop(){if(stopped)return;stopped=true;cancelAnimationFrame(frame);ro.disconnect();io?.disconnect();root.classList.remove("enhanced");load.hidden=false;load.disabled=false;next.hidden=prev.hidden=dots.hidden=true;$("[data-hint]").textContent="DÉCOUVREZ NOS SERVICES";status.textContent="Visite interrompue. Les informations et la réservation restent disponibles.";renderChapter(0);try{scene.remove(splat);splat.dispose();spark.dispose?.();renderer.dispose();}catch{}}
+function stop(){if(stopped)return;stopped=true;cancelAnimationFrame(frame);ro.disconnect();io?.disconnect();root.classList.remove("enhanced");load.hidden=false;root.dataset.worldState="error";next.hidden=prev.hidden=dots.hidden=true;$("[data-hint]").textContent="DÉCOUVREZ NOS SERVICES";status.textContent="Visite interrompue. Les informations et la réservation restent disponibles.";renderChapter(0);try{scene.remove(splat);splat.dispose();spark.dispose?.();renderer.dispose();}catch{}}
 let io=null;canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();stop();},{once:true});
 function renderChapter(i){if(i===active)return;active=i;const s=chapters[i];$("[data-label]").textContent=String(i+1).padStart(2,"0")+" / "+s[0];$("[data-heading]").replaceChildren(...s.slice(1,3).map(t=>{const el=document.createElement("span");el.textContent=t;return el}));$("[data-desc]").textContent=s[3];$("[data-service]").href="#"+s[4];$("[data-counter]").textContent=String(i+1).padStart(2,"0");$("[data-next-title]").textContent=i===chapters.length-1?"Revenir au début":chapters[i+1][0];root.querySelectorAll("[data-jump]").forEach((el,k)=>k===i?el.setAttribute("aria-current","true"):el.removeAttribute("aria-current"));}
 function pose(progress){const distance=clamp(progress,0,1)*total;let i=0;while(i<route.length-2&&lengths[i+1]<distance)i++;const a=route[i],b=route[i+1],f=clamp((distance-lengths[i])/Math.max(.00001,lengths[i+1]-lengths[i]),0,1);camera.position.lerpVectors(a.p,b.p,f);camera.quaternion.copy(a.q).slerp(b.q,f*f*(3-2*f));renderChapter(f>.999?b.chapter:a.chapter);}
 function scrollProgress(){const rect=root.getBoundingClientRect();return clamp(-rect.top/Math.max(1,root.offsetHeight-stage.offsetHeight),0,1);}
 function tick(now){if(stopped)return;frame=requestAnimationFrame(tick);if(!visible||document.hidden){last=0;return;}const dt=last?Math.min(.1,(now-last)/1000):0;last=now;const target=scrollProgress();current=media.matches?target:current+(target-current)*(1-Math.exp(-7*dt));pose(current);$("[data-progress]").style.width=(current*100).toFixed(1)+"%";renderer.render(scene,camera);}
 function jump(i){const idx=clamp(i,0,chapters.length-1),travel=root.offsetHeight-stage.offsetHeight,top=scrollY+root.getBoundingClientRect().top;scrollTo({top:top+travel*first[idx],behavior:media.matches?"instant":"smooth"});}
-try{await splat.initialized;if(stopped)throw new Error("WebGL context lost");pose(0);renderer.render(scene,camera);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(stopped)throw new Error("WebGL context lost");}catch(error){stop();throw error;}
-root.classList.add("enhanced");load.hidden=true;next.hidden=prev.hidden=dots.hidden=false;status.textContent="Défiler pour parcourir la maison";$("[data-hint]").textContent="DÉFILER POUR EXPLORER ↓";$("[data-progress]").style.width="0%";
+try{pose(0);await splat.initialized;if(stopped)throw new Error("WebGL context lost");status.textContent="Initialisation du rendu…";const startAt=performance.now();await new Promise((resolve,reject)=>{function warmup(t){if(stopped){reject(new Error("WebGL context lost"));return;}try{renderer.render(scene,camera);}catch(e){reject(e);return;}if(t-startAt>=900){resolve();return;}frame=requestAnimationFrame(warmup);}frame=requestAnimationFrame(warmup);});}catch(error){stop();throw error;}
+root.dataset.worldState="ready";root.classList.add("enhanced");load.hidden=true;next.hidden=prev.hidden=dots.hidden=false;status.textContent="Défiler pour parcourir la maison";$("[data-hint]").textContent="DÉFILER POUR EXPLORER ↓";$("[data-progress]").style.width="0%";
 next.addEventListener("click",()=>jump(active===chapters.length-1?0:active+1));prev.addEventListener("click",()=>jump(active===0?chapters.length-1:active-1));root.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>jump(Number(b.dataset.jump))));
 stage.addEventListener("keydown",ev=>{if(ev.target.closest("a,button")||ev.altKey||ev.ctrlKey||ev.metaKey)return;if(["ArrowRight","ArrowDown","PageDown"].includes(ev.key)&&active<chapters.length-1){ev.preventDefault();jump(active+1)}else if(["ArrowLeft","ArrowUp","PageUp"].includes(ev.key)&&active>0){ev.preventDefault();jump(active-1)}});
 io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;last=0;});io.observe(stage);frame=requestAnimationFrame(tick);
