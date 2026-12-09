@@ -6,3 +6,16 @@ h1,h2{margin:.65rem 0;font:400 clamp(2.1rem,6.6vw,5rem)/1.02 Georgia,serif;lette
 .body{max-width:83rem;margin:auto;padding:0 clamp(1.15rem,5vw,5rem)}.body section{padding:clamp(2.2rem,7vw,5.25rem) 0;border-bottom:1px solid var(--line);scroll-margin-top:3rem}.body p{max-width:45ch}.body .label{margin-top:0}.coverage details{margin-top:1.2rem}.coverage summary{cursor:pointer;padding:.85rem 0;font-weight:700;color:var(--green)}.towns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}.towns h3{margin:0}.towns ul{padding-left:1.2rem}footer{max-width:83rem;margin:auto;display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;align-items:center;padding:1.4rem clamp(1.15rem,5vw,5rem) 2rem}footer span{font-size:.75rem;font-weight:780;letter-spacing:.13em}footer a{padding:.55rem 0}
 @media(min-width:55rem){.quick{right:2rem;top:1.6rem}.offer{padding-left:max(4rem,calc((100vw - 83rem)/2 + 5rem))}.offer h1{font-size:clamp(4rem,5.2vw,5.8rem)}}
 @media(prefers-reduced-motion:reduce){.stage img:not(:first-child){display:none}.journey[data-motion=true]{min-height:0}}
+/* One retained 3D world. The contact control is outside the camera layer. */
+.journey{display:block;height:100vh;height:100svh;min-height:0}
+.journey[data-world-ready]{height:210svh}
+.stage{display:block;width:100%}.stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0}
+[data-world-ready] .stage canvas{opacity:1}.first{position:absolute;inset:0}
+.offer{margin:0;padding:clamp(1rem,5vw,5rem);background:var(--ivory)}
+.offer-inner{margin-inline:auto;width:min(100%,52rem);border-color:#e4e6db;box-shadow:0 12px 40px #192c220a}
+@media(min-width:55rem){.offer{padding:clamp(1rem,5vw,5rem)}}
+.journey[data-film-ready]{height:210svh}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+[data-film-ready] .stage video{opacity:1}
+@media(min-aspect-ratio:3/4){.stage video{object-fit:contain;background:#283831}}
+@media(prefers-reduced-motion:reduce){.journey[data-film-ready],.journey[data-world-ready]{height:100svh}.stage video,.stage canvas{visibility:hidden}}
