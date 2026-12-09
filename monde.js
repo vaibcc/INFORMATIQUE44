@@ -9,7 +9,14 @@ if(root&&canvas&&!media.matches&&!navigator.connection?.saveData) {
 function film() {
  if (media.matches || navigator.connection?.saveData || root.querySelector('video')) return;
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
- v.src='./assets/traversee.mp4';
+ const widescreen=matchMedia('(min-aspect-ratio: 1/1)');
+ function changeSource(){
+  const url=widescreen.matches?'./assets/traversee-large.mp4':'./assets/traversee.mp4';
+  if(v.getAttribute('src')===url)return;
+  v.dataset.chargement='';
+  v.src=url;v.load();
+ }
+ widescreen.addEventListener('change',changeSource);
  root.querySelector('.stage').append(v);
  let outstanding=false,last=0;
  function seek(){
@@ -21,11 +28,12 @@ function film() {
   if(!v.seeking&&Math.abs(v.currentTime-last)>.045)v.currentTime=last;
  }
  function queue(){if(!outstanding){outstanding=true;requestAnimationFrame(seek);}}
- v.addEventListener('loadeddata',()=>{root.dataset.filmReady='';queue();},{once:true});
- v.addEventListener('error',()=>root.removeAttribute('data-film-ready'),{once:true});
+ v.addEventListener('loadeddata',()=>{delete v.dataset.chargement;root.dataset.filmReady='';queue();});
+ v.addEventListener('error',()=>root.removeAttribute('data-film-ready'));
  v.addEventListener('seeked',queue);
  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});
  media.addEventListener('change',()=>{if(media.matches)root.removeAttribute('data-film-ready');else if(v.readyState>=2){root.dataset.filmReady='';queue();}});
+ changeSource();
 }
 function batchStatic(scene){
  scene.updateMatrixWorld(true);
