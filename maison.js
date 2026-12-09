@@ -5,7 +5,7 @@ const steps=Array.from(root?.querySelectorAll('[data-camera]')||[]);
 if(!canvas||steps.length!==5||typeof ResizeObserver==='undefined'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
 const M={wall:'#bfc3b8',white:'#e9e4d7',edge:'#263843',glass:'#628495',wood:'#9d6841',oak:'#aa916f',dark:'#1d2f3c',leaf:'#385951',grass:'#314c42',stone:'#779192',cloth:'#6d8d85',blue:'#6cc3e9',water:'#549cae',rug:'#ab846b',warm:'#edc491'};
-const faces=[], water=[], beacons=[];
+const faces=[], water=[], beacons=[], vantaux=[];
 const shade=(hex,k)=>{const a=parseInt(hex.slice(1),16);return 'rgb('+[a>>16,(a>>8)&255,a&255].map(v=>Math.max(0,Math.min(255,Math.round(v*k)))).join(',')+')'};
 const face=(pts,c)=>faces.push({pts,c});
 function box(x,y,z,w,h,d,c){
@@ -36,8 +36,52 @@ box(-2,.04,0,10.6,.025,15.2,M.oak);
 // Front wall has an opening where the camera enters. Rooms open onto the same hall.
 box(-2,.07,.1,.18,2.75,14.95,M.wall);box(8.42,.07,.1,.18,2.75,14.95,M.wall);box(-2,.07,14.9,10.6,2.75,.18,M.wall);
 box(-2,.07,.07,2.4,2.75,.21,M.white);box(2.0,.07,.07,6.6,2.75,.21,M.white);box(.38,2.39,.02,1.64,.43,.28,M.dark);
-box(-2.45,2.79,-.28,11.38,.22,2.14,M.edge);box(-2.33,3.01,-.16,11.14,.11,1.87,M.white);
-box(2.36,.63,.03,2.64,1.65,.045,M.dark);box(2.45,.71,.005,2.46,1.49,.018,M.glass);for(let x=3.0;x<5;x+=.66)box(x,.70,-.012,.042,1.52,.02,M.dark);
+
+// Contemporary Loire-Atlantique house: white gables, slate and timber shutters.
+const xO=-2.30,xE=8.91,xR=3.30,zF=-.37,zB=15.40,yE=2.86,yR=5.60;
+for(const z of [-.027,15.10])face([[-2,2.81,z],[3.3,5.25,z],[8.6,2.81,z]],'#f1e8d7');
+face([[xO,yE,zF],[xR,yR,zF],[xR,yR,zB],[xO,yE,zB]],'#475360');
+face([[xR,yR,zF],[xE,yE,zF],[xE,yE,zB],[xR,yR,zB]],'#394956');
+for(let i=1;i<13;i++){
+ const t=i/13,w=.010;
+ for(const [a,b] of [[xO,xR],[xE,xR]]){
+  const u=[a+(b-a)*t,yE+(yR-yE)*t+.019],v=[a+(b-a)*(t+w),yE+(yR-yE)*(t+w)+.019];
+  face([[u[0],u[1],zF],[v[0],v[1],zF],[v[0],v[1],zB],[u[0],u[1],zB]],i%2?'#61707a':'#303e4d');
+ }
+}
+box(xR-.06,yR-.01,zF,.12,.08,zB-zF,'#34414e');
+box(-2.29,2.79,zF,11.17,.071,.082,'#394958');
+box(6.32,3.82,4.76,.49,1.15,.63,'#b3a28b');box(6.26,4.95,4.71,.61,.09,.75,'#66716d');
+for(const [x,w] of [[-1.6,1.58],[2.65,1.62],[6.26,1.48]]){
+ for(let y=.12;y<2.66;y+=.38){box(x,y,-.089,w,.045,.02,'#dfd6c5');}
+}
+box(2.42,.55,-.075,2.55,.085,.12,'#8e9282');
+for(const [x,z] of [[2.19,-.076],[5.11,-.076]]){
+ box(x,.68,z,.27,1.53,.10,'#517b73');
+ for(let y=.75;y<2.17;y+=.13)box(x+.035,y,z-.018,.20,.018,.022,'#7e9c88');
+}
+box(.20,1.94,-.014,.20,.25,.085,'#293f46');
+box(.235,1.985,-.056,.13,.14,.044,'#e7c984');
+// Stone gate posts, driveway opening and wooden pedestrian leaves.
+for(const x of [-.91,2.27,5.05,9.12]){
+ box(x-.17,0,-6.12,.34,1.35,.38,'#d4c9ad');box(x-.22,1.33,-6.17,.44,.10,.48,'#ede1c4');
+}
+for(const [u,v] of [[-4,-1.07],[2.43,4.88],[9.28,10.6]]) {
+ for(let x=u;x<=v;x+=.19)box(x,.18,-6.01,.036,.84,.042,'#455d60');
+ for(const y of [.34,.87])box(u,y,-6.01,v-u,.045,.055,'#3b5559');
+}
+for(const [x,direction] of [[-.73,1],[2.10,-1]]){
+ const start=faces.length;
+ for(let q=.06;q<1.38;q+=.13)box(x+direction*q-.025,.22,-5.90,.051,.77,.07,'#697c65');
+ for(const y of [.36,.86])box(direction>0?x:x-1.37,y,-5.87,1.37,.05,.058,'#516856');
+ vantaux.push({x,direction,pts:faces.splice(start)});
+}
+for(let n=0;n<19;n++){
+ const x=(n%2?-3.36:3.64)+(Math.sin(n*2.7)*.4),z=-5.4+(n%10)*.46;
+ box(x,.03,z,.20,.20+(n%3)*.07,.23,n%4===0?'#9b9683':'#557557');
+}
+
+box(2.36,.63,-.060,2.64,1.65,.047,M.dark);box(2.45,.71,-.085,2.46,1.49,.020,M.glass);for(let x=3.0;x<5;x+=.66)box(x,.70,-.102,.042,1.52,.02,M.dark);
 box(5.25,.25,.034,2.9,2.28,.045,M.wood);for(let x=5.28;x<8.12;x+=.19)box(x,.25,.006,.02,2.28,.02,'#ba8d68');
 for(const z of [4.1,7.8,11.45]){box(-2,.067,z,2.64,2.67,.17,M.wall);box(2.06,.067,z,6.54,2.67,.17,M.wall);box(.64,2.30,z,1.42,.44,.17,M.white);}
 for(let z=1.3;z<14.7;z+=1){box(.7,.071,z,1.27,.009,.025,'#c4b092');}
@@ -60,7 +104,7 @@ desk(4.42,13.63,3.25);box(5.23,.95,13.80,.65,1.03,.63,M.dark);box(5.29,1.12,13.7
 box(6.24,.96,13.75,.49,.13,.35,M.warm);box(7.0,.96,13.77,.18,.31,.16,M.wood);
 beacons.push([5.15,1.48,2.94],[6.36,1.22,6.60],[5.66,1.51,10.11],[5.53,2.0,13.71]);
 const cameras=[
-{from:[5.6,4.6,-10.8],to:[2.3,1.0,1.55]},
+{from:[6.5,4.45,-14.5],to:[2.68,1.94,1.73]},
 {from:[.86,1.65,1.42],to:[5.23,1.10,2.91]},
 {from:[.91,1.68,5.06],to:[5.64,1.26,6.37]},
 {from:[1.14,1.65,8.69],to:[5.72,1.23,10.14]},
@@ -78,19 +122,20 @@ function render(ts){
  const i=Math.min(cameras.length-2,Math.floor(current)),t=clamp(current-i,0,1),smooth=t*t*(3-2*t);
  const shot=cameras[i],next=cameras[i+1];let pos=mix(shot.from,next.from,smooth);let look=mix(shot.to,next.to,smooth);
  // During the initial transition, pass through the opening instead of the facade.
- if(i===0&&t>.18&&t<.84){let q=clamp((t-.18)/.66,0,1),way=q<.63?mix([3.68,3.91,-8.56],[1.04,1.72,-.52],q/.63):mix([1.04,1.72,-.52],[.97,1.67,1.18],(q-.63)/.37);let blend=Math.sin(Math.PI*q)*.90;pos=mix(pos,way,blend);look=mix(look,[1.09,1.45,3.85],blend);}
+ if(i===0){const points=[[0,shot.from,shot.to],[.32,[1.02,2.36,-7.95],[1.07,1.62,1.2]],[.73,[1.05,1.73,-.60],[1.10,1.44,4.1]],[1,next.from,next.to]];let u=0;while(u<2&&t>points[u+1][0])u++;const [s,P,L]=points[u],[e,Q,T]=points[u+1];let w=clamp((t-s)/(e-s),0,1);w=w*w*(3-2*w);pos=mix(P,Q,w);look=mix(L,T,w);}
  const focus=norm(sub(look,pos)),right=norm(cross([0,1,0],focus)),up=norm(cross(focus,right));const dpi=canvas.width/width;ctx.setTransform(dpi,0,0,dpi,0,0);
- const paper=ctx.createLinearGradient(0,0,0,height);paper.addColorStop(0,'#1b3851');paper.addColorStop(.64,'#829ca7');paper.addColorStop(1,'#243f43');ctx.fillStyle=paper;ctx.fillRect(0,0,width,height);
+ const paper=ctx.createLinearGradient(0,0,0,height);paper.addColorStop(0,'#527d9d');paper.addColorStop(.62,'#bad0d5');paper.addColorStop(1,'#75938f');ctx.fillStyle=paper;ctx.fillRect(0,0,width,height);
  const lens=Math.min(width,height)*.89;
  const camera=p=>{const v=sub(p,pos);return [dot(v,right),dot(v,up),dot(v,focus)]};
  const proj=p=>[width*.5+p[0]*lens/p[2],height*.49-p[1]*lens/p[2]];
  const near=.14;
  function clip(ps){const o=[];for(let j=0;j<ps.length;j++){let p=ps[j],q=ps[(j+1)%ps.length];if(p[2]>=near)o.push(p);if((p[2]>=near)!==(q[2]>=near))o.push(mix(p,q,(near-p[2])/(q[2]-p[2])))}return o;}
- const polygons=faces.map(f=>{let p=clip(f.pts.map(camera));return {p,c:f.c,d:p.reduce((s,q)=>s+q[2],0)/(p.length||1)}}).filter(f=>f.p.length>2).sort((a,b)=>b.d-a.d);
+ const daylight=faces.concat(vantaux.flatMap(g=>{const theta=clamp((current-.08)/.31,0,1)*Math.PI*.48;return g.pts.map(f=>({c:f.c,pts:f.pts.map(([x,y,z])=>{const d=x-g.x,v=z+5.9;return [g.x+d*Math.cos(theta)-g.direction*v*Math.sin(theta),y,-5.9+g.direction*d*Math.sin(theta)+v*Math.cos(theta)]})}));}));
+ const polygons=daylight.map(f=>{let p=clip(f.pts.map(camera));return {p,c:f.c,d:p.reduce((s,q)=>s+q[2],0)/(p.length||1)}}).filter(f=>f.p.length>2).sort((a,b)=>b.d-a.d);
  function polygon(f){ctx.fillStyle=f.c;ctx.beginPath();f.p.map(proj).forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();}
  polygons.forEach(polygon);
  const sec=(ts-begin)/1000;
- if(current<.72)for(const p of water){for(let j=0;j<16;j++){const v=(sec*.72+j/16)%1,k=(j%4-1.5)*.23;let q=camera([p[0]+k*v,p[1]+1.0*v-1.27*v*v,p[2]+v*.23]);if(q[2]<near)continue;const [x,y]=proj(q);ctx.fillStyle='rgba(185,234,248,'+(.78-v*.38)+')';ctx.beginPath();ctx.arc(x,y,Math.max(1,2.1/q[2]),0,Math.PI*2);ctx.fill();}}
+ if(current<.86)for(const p of water){for(let j=0;j<16;j++){const v=(sec*.72+j/16)%1,k=(j%4-1.5)*.23;let q=camera([p[0]+k*v,p[1]+1.0*v-1.27*v*v,p[2]+v*.23]);if(q[2]<near)continue;const [x,y]=proj(q);ctx.fillStyle='rgba(185,234,248,'+(.78-v*.38)+')';ctx.beginPath();ctx.arc(x,y,Math.max(1,2.1/q[2]),0,Math.PI*2);ctx.fill();}}
  const selected=Math.round(progress);if(selected>0&&selected<5){const p=camera(beacons[selected-1]);if(p[2]>near){const [x,y]=proj(p);if(x>0&&x<width&&y>0&&y<height){const r=8+Math.sin(sec*3)*2;ctx.strokeStyle='#c2f0ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#c2f0ff';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill()}}}
  if(active!==selected){active=selected;steps.forEach((s,j)=>s.toggleAttribute('data-actif',j===active));const l=host.querySelector('[data-piece]');if(l)l.textContent=steps[active].getAttribute('data-camera');}
 }
