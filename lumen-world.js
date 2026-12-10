@@ -88,6 +88,7 @@ scene.fog = new THREE.FogExp2('#cfe0ee', 0.0016);
 // 38° ≈ a 50mm lens — the old 58° wide angle distorted the house into a miniature
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 260);
 
+const cutaway = [];
 const root = new THREE.Group();
 scene.add(root);
 
@@ -319,7 +320,7 @@ function applyDay(t) {
   for (const s of practicals.eaves) s.intensity = pt * 40;
   for (const b of practicals.bollards) b.intensity = pt * 5;
   practicals.bollardMat.emissiveIntensity = pt * 2.4;
-  practicals.pool.intensity = pt * 7;
+  practicals.pool.intensity = 0;
   practicals.dayFill.intensity = 1.5 * (1 - pt);
   pendantShadeMat.emissiveIntensity = pt * 3.5;
   bloom.strength = 0.12 + pt * 0.34;
@@ -478,38 +479,30 @@ function box(w, h, d, mat, x, y, z, { cast = true, receive = true } = {}) {
   box(7.4, 0.3, 8.4, M.concrete, -2.8, 3.2, 0);                        // first-floor slab edge visible
   box(7.4, 2.7, T, M.plaster, -2.8, 3.5, -4 - T / 2);
   // upper south wall as ribbon window: sill + header + two end piers (glass comes in Task 5)
-  box(7.4, 0.7, T, M.plaster, -2.8, 3.5, 2.2);                         // sill band
-  box(7.4, 0.6, T, M.plaster, -2.8, 5.6, 2.2);                         // header band
+  cutaway.push(box(7.4, 0.7, T, M.plaster, -2.8, 3.5, 2.2));                         // sill band
+  cutaway.push(box(7.4, 0.6, T, M.plaster, -2.8, 5.6, 2.2));                         // header band
   box(0.5, 1.4, T, M.plaster, -6.0, 4.2, 2.2);                          // end pier west
   box(0.5, 1.4, T, M.plaster, 0.4, 4.2, 2.2);                           // end pier east
   box(T, 2.7, 6.2 + T, M.plaster, -6.5 - T / 2, 3.5, -0.9 + T / 2);
   box(T, 2.7, 6.2 + T, M.plaster, 0.9 + T / 2, 3.5, -0.9 + T / 2);
   // roof slab + dark fascia + light soffit under the overhang
-  box(9.2, 0.3, 10.2, M.concrete, -2.8, 6.2, -0.3);
-  box(9.3, 0.18, 10.3, M.fascia, -2.8, 6.48, -0.3, { cast: false });
-  box(9.0, 0.03, 10.0, M.soffit, -2.8, 6.18, -0.3, { cast: false });
+  cutaway.push(box(9.2, 0.3, 10.2, M.concrete, -2.8, 6.2, -0.3));
+  cutaway.push(box(9.3, 0.18, 10.3, M.fascia, -2.8, 6.48, -0.3, { cast: false }));
+  cutaway.push(box(9.0, 0.03, 10.0, M.soffit, -2.8, 6.18, -0.3, { cast: false }));
   // GF roof over the east (single-storey) part: overhang south for the terrace
-  box(7.2, 0.28, 10.6, M.concrete, 3.4, 3.2, 0.4);
-  box(7.3, 0.16, 10.7, M.fascia, 3.4, 3.46, 0.4, { cast: false });
-  box(7.0, 0.03, 10.4, M.soffit, 3.4, 3.17, 0.4, { cast: false });
+  cutaway.push(box(7.2, 0.28, 10.6, M.concrete, 3.4, 3.2, 0.4));
+  cutaway.push(box(7.3, 0.16, 10.7, M.fascia, 3.4, 3.46, 0.4, { cast: false }));
+  cutaway.push(box(7.0, 0.03, 10.4, M.soffit, 3.4, 3.17, 0.4, { cast: false }));
 })();
 
 (function buildTerrace() {
-  // paver terrace platform, 12 cm curb above the lawn, pool with dark liner + coping
-  box(13.2, 0.15, 4.8, M.pavers, 0.6, -0.15, 7.0, { cast: false });
-  // pool: coping frame around a sunken water surface, dark basin floor below
-  for (const [w, d, px, pz] of [[4.6, 0.2, 3.6, 5.55], [4.6, 0.2, 3.6, 8.25], [0.2, 2.5, 1.4, 6.9], [0.2, 2.5, 5.8, 6.9]])
-    box(w, 0.1, d, M.concrete, px, -0.05, pz, { cast: false });
-  box(4.2, 0.05, 2.5, M.darkStone, 3.6, -0.4, 6.9, { cast: false });   // basin floor under the water (visible only if the water material ever goes transparent)
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.2, 2.5).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: '#0e3440', roughness: 0.05, metalness: 0.1, envMapIntensity: 1.4 })
-  );
-  water.position.set(3.6, 0.0, 6.9);
-  water.receiveShadow = true;
-  root.add(water);
-  // stepping pavers from terrace into the lawn
-  for (let i = 0; i < 5; i++) box(0.9, 0.05, 0.6, M.pavers, -3.4 - i * 0.15, -0.10, 9.8 + i * 0.95, { cast: false });
+ box(13.2,.15,4.8,M.pavers,.6,-.15,7,{cast:false});
+ for(let i=0;i<5;i++)box(.9,.05,.6,M.pavers,-3.4-i*.15,-.1,9.8+i*.95,{cast:false});
+ for(const x of [-4.6,5.5]){
+  box(1.7,.35,.72,M.plinthConc,x,0,7.8);
+  box(1.58,.045,.60,M.darkStone,x,.35,7.8);
+  for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.23,12,8),new THREE.MeshStandardMaterial({color:'#536c40',roughness:1}));m.scale.set(1,1.25,.85);m.position.set(x-.6+i*.3,.56,7.8);m.castShadow=true;root.add(m);}
+ }
 })();
 
 // Physical glass: real fresnel reflections + transmission — gated to the high
@@ -531,7 +524,7 @@ const glassPanes = [];
     const g = new THREE.Group();
     const pane = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, h - 0.06, 0.02), glass);
     pane.castShadow = false; pane.receiveShadow = false;
-    glassPanes.push(pane);
+    glassPanes.push(pane); if(rotY===0) cutaway.push(pane);
     g.add(pane);
     for (const [fw, fh, fx, fy] of [[w, 0.07, 0, h / 2], [w, 0.07, 0, -h / 2], [0.07, h - 0.07, -w / 2, 0], [0.07, h - 0.07, w / 2, 0]]) {
       const f = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.08), frame);
@@ -705,23 +698,54 @@ buildHedge(7.6, 8.6, 2.6, 0.7, 0.8, 313);
   for(const x of [-.095,.095])device(router,new THREE.CylinderGeometry(.004,.006,.15,8),black,x,.08,-.05);
 }
 
+// Detailed domestic workstation: monitors, PC, printer, keyboard, NAS and chair.
+{
+ const wood=new THREE.MeshStandardMaterial({color:'#9b7955',roughness:.65});
+ const body=new THREE.MeshStandardMaterial({color:'#262e32',roughness:.38,metalness:.25});
+ const pale=new THREE.MeshStandardMaterial({color:'#e4e6e1',roughness:.55});
+ const dark=new THREE.MeshStandardMaterial({color:'#101b24',roughness:.5});
+ const status=new THREE.MeshBasicMaterial({color:'#82e6b5'});
+ rbox(4.4,.09,.92,.025,wood,-1.95,4.25,.9);
+ for(const x of [-3.98,.08])for(const z of [.54,1.26])rbox(.08,.75,.08,.008,body,x,3.5,z);
+ function display(x,title,subtitle){
+  rbox(.74,.46,.045,.012,body,x,4.52,.62);
+  rbox(.08,.22,.07,.009,body,x,4.35,.62);
+  rbox(.27,.025,.22,.008,body,x,4.34,.71);
+  const cv=document.createElement('canvas');cv.width=768;cv.height=432;const g=cv.getContext('2d');
+  g.fillStyle='#182a36';g.fillRect(0,0,768,432);
+  g.fillStyle='#b8ebd9';g.font='bold 44px system-ui';g.fillText(title,30,78);
+  g.fillStyle='#d3e2e9';g.font='30px system-ui';g.fillText(subtitle,30,130);
+  for(let i=0;i<8;i++){g.fillStyle=i%2?'#3f9683':'#648b9e';g.fillRect(40+i*86,360-i*19,48,30+i*19);}
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(.68,.40),new THREE.MeshBasicMaterial({map:tex}));screen.position.set(x,4.75,.647);root.add(screen);
+ }
+ display(-3.2,'Informatique 44','Diagnostic PC et Mac');display(-2.2,'Sécurité','Comptes et protection');display(-1.25,'Microsoft 365','Messagerie et cloud');
+ rbox(.48,.025,.15,.006,body,-2.8,4.34,1.16);
+ for(let i=0;i<12;i++)for(let j=0;j<4;j++)box(.028,.004,.025,pale,-3+i*.035,4.365,1.11+j*.032,{cast:false});
+ rbox(.07,.025,.105,.012,body,-2.36,4.34,1.22);
+ rbox(.28,.43,.45,.018,body,-3.85,3.5,.9);
+ rbox(.43,.17,.34,.025,pale,-.18,4.34,.9);
+ rbox(.34,.025,.22,.004,dark,-.18,4.43,1.08);
+ rbox(.22,.015,.25,.004,pale,-.18,4.45,1.1);
+ rbox(.25,.32,.28,.018,body,-.68,4.34,.9);
+ for(let i=0;i<3;i++){rbox(.065,.24,.01,.004,dark,-.76+i*.08,4.37,1.047);box(.018,.012,.008,status,-.76+i*.08,4.58,1.055,{cast:false});}
+ rbox(.5,.055,.48,.025,wood,-2.8,3.92,1.75);
+ rbox(.45,.5,.065,.025,body,-2.8,3.95,1.98);
+ for(const x of [-2.98,-2.62])for(const z of [1.58,1.92])rbox(.045,.42,.045,.005,body,x,3.5,z);
+}
 // ---------------------------------------------------------------- camera rig
 // Eye-level path, always outside the building envelope. South (+z) is the glass side.
 const eye = new THREE.CatmullRomCurve3([
-  new THREE.Vector3( 17, 1.9, 15),   // t 0.00 SE hero, sunny afternoon
-  new THREE.Vector3(  8, 1.7, 17),   //   dolly west along the south facade
-  new THREE.Vector3(  2.5, 1.6, 12), //   approach the terrace
-  new THREE.Vector3( -1.5, 1.8, 12.5), //  pool shot: pulled back so water + facade share the frame
-  new THREE.Vector3(-10, 2.2, 12),   //   SW corner arc
-  new THREE.Vector3(-14, 2.6, 4),    //   west elevation, sun backlights the house
-  new THREE.Vector3( -4, 2.4, 16),   //   swing back to frontal south, dusk
-  new THREE.Vector3( 13, 3.0, 19),   // t 1.00 wide night hero
+ new THREE.Vector3(10,12,28),new THREE.Vector3(7,3.2,13),
+ new THREE.Vector3(-3,2.1,7.9),new THREE.Vector3(-2,6.1,9.5),
+ new THREE.Vector3(4.5,2.1,7.8),new THREE.Vector3(8,3.4,10.5),
+ new THREE.Vector3(-4,6.1,11),new THREE.Vector3(12,6,24)
 ]);
 const aim = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0, 1.8, 0), new THREE.Vector3(-1, 1.7, 1), new THREE.Vector3(-2, 1.5, 2),
-  new THREE.Vector3(2.5, 0.6, 6.5),                              // across the pool water
-  new THREE.Vector3(-1, 2.0, 0), new THREE.Vector3(-1, 3.2, -1), // up at the upper volume
-  new THREE.Vector3(0, 1.9, 0), new THREE.Vector3(0, 2.2, 0),
+ new THREE.Vector3(0,2.75,0),new THREE.Vector3(-2,1.4,.6),
+ new THREE.Vector3(-2.95,.65,.2),new THREE.Vector3(-2.2,4.6,.9),
+ new THREE.Vector3(3.55,1,.65),new THREE.Vector3(.2,2,.7),
+ new THREE.Vector3(-2.4,4.6,.9),new THREE.Vector3(0,2.5,0)
 ]);
 
 // ---------------------------------------------------------------- post
@@ -769,7 +793,11 @@ const nowLabel=document.querySelector('.hours .now');
 let lastChapter=-1;
 function getJourneyProgress(){
   const rect=track.getBoundingClientRect();
-  const progress=THREE.MathUtils.clamp(-rect.top/Math.max(1,rect.height-innerHeight),0,1);
+  const scroll=-rect.top;
+ const starts=panels.map(p=>p.offsetTop);
+ let segment=0;
+ while(segment<starts.length-2&&scroll>=starts[segment+1])segment++;
+ const progress=THREE.MathUtils.clamp((segment+THREE.MathUtils.clamp((scroll-starts[segment])/Math.max(1,starts[segment+1]-starts[segment]),0,1))/(panels.length-1),0,1);
   const chapter=Math.round(progress*(panels.length-1));
   if(chapter!==lastChapter){
     lastChapter=chapter;
@@ -792,6 +820,37 @@ onResize(resize);
 attachLifecycle(renderer, scene, composer, [envScene, pmrem, () => envRT?.dispose()]);
 
 const _p = new THREE.Vector3(), _a = new THREE.Vector3();
+const hero=document.querySelector('.house-hero');
+const directory=document.querySelector('.house-directory');
+const svg=document.querySelector('.house-leaders');
+const pinData=[...document.querySelectorAll('.service-pin')].map(el=>{
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('r','3.5');svg.append(path,dot);
+ return {el,path,dot,world:new THREE.Vector3(...el.dataset.anchor.split(',').map(Number))};
+});
+const projected=new THREE.Vector3();
+function updatePins(){
+ if(innerWidth<=1050||hero.getBoundingClientRect().bottom<=0)return;
+ const rect=directory.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+rect.width+' '+rect.height);
+ camera.updateMatrixWorld();
+ for(const {el,path,dot,world} of pinData){
+  projected.copy(world).project(camera);
+  const x=(projected.x+1)*innerWidth/2-rect.left,y=(1-projected.y)*innerHeight/2-rect.top;
+  const box=el.getBoundingClientRect(),left=!!el.closest('.left-services');
+  const ax=(left?box.right:box.left)-rect.left,ay=(box.top+box.bottom)/2-rect.top;
+  path.setAttribute('d','M '+ax+' '+ay+' L '+(ax+(left?16:-16))+' '+ay+' L '+x+' '+y);
+  dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+ }
+}
+function overviewCamera(elapsed){
+ const aspect=innerWidth/innerHeight;
+ const scale=Math.max(1,1.35/aspect);
+ _p.set(10*scale,2.75+9.25*scale,28*scale);
+ _a.set(0,2.75,0);
+ if(innerWidth<=1050){const view=document.querySelector('.house-view').getBoundingClientRect();const cy=view.top+view.height/2;const distance=_p.distanceTo(_a);_a.y-=(innerHeight/2-cy)*2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/innerHeight; }
+ if(!reducedMotion){_p.x+=Math.sin(elapsed*.18)*.16;_p.y+=Math.sin(elapsed*.12)*.08;}
+}
+
 applyDay(0);
 bakeEnv(0);
 eye.getPointAt(0, camera.position);
@@ -801,12 +860,17 @@ aim.getPointAt(0, _a); camera.lookAt(_a);
 loop((elapsed, dt) => {
   governor(dt);
   const t = getJourneyProgress();
-  eye.getPointAt(t, _p);
+  eye.getPoint(t, _p);
+  aim.getPoint(t, _a);
+  const isOverview=hero.getBoundingClientRect().bottom>innerHeight*.65;
+  if(isOverview)overviewCamera(elapsed);
+  for(const mesh of cutaway)mesh.visible=!isOverview;
   if(reducedMotion) camera.position.copy(_p); else camera.position.lerp(_p, 1 - Math.exp(-7.7 * dt));   // frame-rate-independent settle
-  aim.getPointAt(t, _a);
   camera.lookAt(_a);
-  applyDay(t);
-  bakeEnv(t);
+  updatePins();
+  const lightTime=isOverview?0:t;
+  applyDay(lightTime);
+  bakeEnv(lightTime);
   sky.position.copy(camera.position);
   vig.uniforms.uTime.value = reducedMotion ? 0 : elapsed;
   skyUniforms.uTime.value = reducedMotion ? 0 : elapsed;
